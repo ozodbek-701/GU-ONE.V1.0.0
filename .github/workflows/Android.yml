@@ -5,7 +5,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     permissions:
       contents: read
 
@@ -17,34 +18,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
 
-      - name: Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
 
-      - name: Assemble APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.GU_KEYSTORE_BASE64 }}
-          GU_KEYSTORE_PASSWORD: ${{ secrets.GU_KEYSTORE_PASSWORD }}
-          GU_KEY_ALIAS: ${{ secrets.GU_KEY_ALIAS }}
-          GU_KEY_PASSWORD: ${{ secrets.GU_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            export GU_KEYSTORE_FILE="$RUNNER_TEMP/gu-one.jks"
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GU_KEYSTORE_FILE"
-            trap 'rm -f "$GU_KEYSTORE_FILE"' EXIT
-            gradle --no-daemon :app:assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk GU_ONE_1.0.0.apk
-          else
-            gradle --no-daemon :app:assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk GU_ONE_1.0.0.apk
-          fi
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: GU_ONE_1.0.0_APK
-          path: GU_ONE_1.0.0.apk
+          name: GU_ONE_1.0.0
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
