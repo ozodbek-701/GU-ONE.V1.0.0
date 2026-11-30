@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.gugo.guone'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.gugo.guone'
+        minSdk 23
+        targetSdk 34
+        versionCode 200
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (System.getenv('GU_KEYSTORE_FILE')) {
+            production {
+                storeFile file(System.getenv('GU_KEYSTORE_FILE'))
+                storePassword System.getenv('GU_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('GU_KEY_ALIAS')
+                keyPassword System.getenv('GU_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('GU_KEYSTORE_FILE')) signingConfig signingConfigs.production
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
